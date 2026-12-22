@@ -8,11 +8,14 @@ function createGame(key) {
   const files = new Map(['index.html','app.js','style.css'].map((file,i)=>[
     i ? '/'+file : '/', [['text/html','text/javascript','text/css'][i],fs.readFileSync(__dirname+'/public/'+file)]
   ]))
+  for(const name of ['animals','guests','night','council']){
+    files.set('/'+name+'.webp',['image/webp',fs.readFileSync(__dirname+'/public/'+name+'.webp')])
+  }
   const server = http.createServer((req,res)=>{
     if(req.url==='/health') return res.end('ok')
     const file=files.get(req.url)
     if(!file) return res.writeHead(404).end()
-    res.writeHead(200,{'Content-Type':file[0]+'; charset=utf-8','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'"})
+    res.writeHead(200,{'Content-Type':file[0]==='image/webp'?file[0]:file[0]+'; charset=utf-8','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'"})
     res.end(file[1])
   })
   const io=new Server(server,{maxHttpBufferSize:4096})
@@ -28,7 +31,7 @@ function createGame(key) {
       phase,turn,winner,history,host:!!s.data.host,me:me?.id,
       ...(secret ? {messages} : {}),
       players:players.map(p=>({
-        id:p.id,name:p.name,online:online(p),out:p.out,
+        id:p.id,avatar:p.avatar,name:p.name,online:online(p),out:p.out,
         role:p===me || p.out || winner || (secret && p.role==='Traitor') ? p.role : undefined,
         vote:visible ? p.vote : undefined
       }))
@@ -75,7 +78,8 @@ function createGame(key) {
       if(players.some(p=>p.name.toLowerCase()===name.toLowerCase())) return fail('That name is taken.')
       if(players.length>=30) return fail('Lobby full.')
       const token=randomUUID()
-      players.push({name,token,id:randomUUID(),socket:s,out:false})
+      const available=Array.from({length:30},(_,i)=>i).filter(i=>!players.some(p=>p.avatar===i))
+      players.push({name,avatar:available[randomInt(available.length)],token,id:randomUUID(),socket:s,out:false})
       s.emit('token',token)
       broadcast()
     })

@@ -40,6 +40,29 @@ function add(parent,tag,text,cls=''){
   parent.append(node)
   return node
 }
+function portrait(node,id){
+  node.className='avatar'+(id>=25?' guest':'')
+  node.style.backgroundPosition=(id%5)*25+'% '+(id>=25?0:Math.floor(id/5)*25)+'%'
+}
+let seen, closeTimer
+function reveal(state){
+  const dialog=$('reveal')
+  if(!state.history.length) dialog.close()
+  if(seen!==undefined && state.history.length>seen){
+    const event=state.history[0]
+    const player=state.players.find(p=>p.name===event.name)
+    $('sentence').textContent=event.phase+' · Excluded'
+    portrait($('portrait'),player.avatar)
+    $('who').textContent=event.name+' was a'
+    $('verdict').textContent=event.role
+    dialog.className=event.role
+    if(dialog.open) dialog.close()
+    dialog.showModal()
+    clearTimeout(closeTimer)
+    closeTimer=setTimeout(()=>dialog.close(),3200)
+  }
+  seen=state.history.length
+}
 socket.on('state',state=>{
   const {players,host,phase,winner,history,messages}=state
   if(turn!==state.turn) $('error').textContent=''
@@ -49,6 +72,12 @@ socket.on('state',state=>{
   const lobby=phase==='Lobby', night=phase==='Night', council=phase==='Council'
   const alive=me&&!me.out
   const online=players.filter(p=>p.online).length
+  document.body.classList.toggle('night',night||lobby)
+  document.body.classList.toggle('secret',!!messages)
+  $('seat').textContent=me?.role?'Your role':'Your seat'
+  $('crest').textContent=messages?'⚔':'✦'
+  $('board').className=players.length>20?'dense':players.length>15?'compact':''
+  reveal(state)
   const needed=Math.floor(active.length/2)+1
   const partner=active.find(p=>p!==me&&p.role==='Traitor')
   $('controls').hidden=!host
@@ -77,8 +106,9 @@ socket.on('state',state=>{
     const b=add(board,'button','',p.out?'out':p.id===me?.vote?'chosen':'')
     b.disabled=!alive||p.out||p===me||!(council||(night&&messages&&!p.role))
     b.onclick=()=>emit('vote',state.turn,p.id)
-    add(b,'span',p.name[0].toUpperCase(),'avatar')
+    portrait(add(b,'span',''),p.avatar)
     const body=add(b,'span','')
+    if(p.id===me?.vote) add(b,'span','✓','seal')
     add(body,'b',p.name+(p===me?' · You':''))
     add(body,'div',[!p.online&&'Offline',p.out&&'Out',p.role,lobby&&p.online&&'Ready',votes.length&&'← '+votes.map(v=>v.name).join(', ')].filter(Boolean).join(' · ')||'—',p.role||'')
   }
@@ -92,11 +122,15 @@ socket.on('state',state=>{
   $('rules').hidden=!lobby
   $('history').hidden=lobby
   const list=$('events')
+  const expanded=Array.from(list.querySelectorAll('details[open]'),el=>el.dataset.person)
   list.replaceChildren()
   if(!history.length) add(list,'p','No exclusions yet.')
   for(const h of history){
     const item=add(list,h.ballot.length?'details':'div','','event')
+    item.dataset.person=h.name
+    if(expanded.includes(h.name)) item.open=true
     add(item,h.ballot.length?'summary':'b',h.phase+' · '+h.name+' — '+h.role,h.role)
     for(const [from,to] of h.ballot) add(item,'div',from+' → '+to)
   }
 })
+

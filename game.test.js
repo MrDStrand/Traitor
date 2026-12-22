@@ -30,6 +30,10 @@ test('Private night, split targets, public majority, final two and reset',{timeo
   seats[0].emit('start')
   host.emit('start')
   const states=await all
+  const portraits=states[0].players.map(p=>p.avatar)
+  assert.equal(new Set(portraits).size,seats.length)
+  assert.ok(portraits.every(id=>Number.isInteger(id) && id>=0 && id<30))
+  for(const v of states) assert.deepEqual(v.players.map(p=>p.avatar),portraits)
   const traitors=seats.filter((_,i)=>states[i].messages)
   const loyal=seats.filter(s=>!traitors.includes(s))
   assert.equal(traitors.length,2)
@@ -67,5 +71,6 @@ test('Private night, split targets, public majority, final two and reset',{timeo
   assert.ok(end.players.every(p=>p.role))
   const reset=await act(a,host,'reset',end.turn)
   assert.equal(reset.phase,'Lobby')
+  assert.deepEqual(reset.players.map(p=>p.avatar),portraits)
   assert.ok(reset.players.every(p=>!p.role&&!p.out))
 })

@@ -9,11 +9,11 @@
 <details id="access"><summary>Game Master</summary><form id="auth"><input type="password" placeholder="Host key" required><button>Unlock</button></form></details>
 <div id="controls" hidden><button id="start">Start game</button> <button id="reset">Reset</button></div></header>
 <p id="error" role="alert"></p>
-<section class="banner"><small id="step"></small><h1 id="title">Gather your team</h1><div id="hint"></div></section>
+<section class="banner"><div class="candles" aria-hidden="true"><i></i><i></i><i></i></div><small id="step"></small><h1 id="title">Gather your team</h1><div id="hint"></div></section>
 <main><article><div class="line"><h2 id="count">Players</h2><small id="threshold"></small></div>
 <div id="board"></div></article>
 <aside>
-<article id="identity"><small>Your seat</small><h2 id="role"></h2>
+<article id="identity"><small id="seat">Your seat</small><span id="crest" aria-hidden="true">✦</span><h2 id="role"></h2>
 <form id="join" hidden><input required maxlength="20" placeholder="Your name" aria-label="Your name"><button>Join game</button></form>
 <button id="leave" hidden>Leave lobby</button><div id="status"></div></article>
 <article id="private" hidden><small>Private · Traitors only</small><h2 id="partner"></h2>
@@ -24,4 +24,8 @@
 <p>At council, everyone still in the game votes openly. A majority excludes one suspect and reveals their role.</p>
 <p>Find both traitors to win. If a traitor survives to the final two, the traitors win.</p></article>
 </aside></main>
+<dialog id="reveal" aria-labelledby="verdict">
+<small id="sentence"></small><span id="portrait" class="avatar"></span>
+<h2 id="who"></h2><strong id="verdict"></strong>
+<form method="dialog"><button>Continue</button></form></dialog>
 </body></html>
