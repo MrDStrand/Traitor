@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Traitor</title><link rel="stylesheet" href="/style.css">
+<script defer src="/socket.io/socket.io.js"></script><script defer src="/app.js"></script>
+</head><body>
+<header><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f3bd71" d="M32 2 62 32 32 62 2 32z"/><path fill="#14171f" d="M7 32Q32 5 57 32Q32 59 7 32"/><circle fill="#f3bd71" cx="32" cy="32" r="10"/><path d="M32 22 36 32 32 42 28 32Z"/></svg>
+<strong>Secret Traitor</strong><small id="network">Connecting</small>
+<details id="access"><summary>Game Master</summary><form id="auth"><input type="password" placeholder="Host key" required><button>Unlock</button></form></details>
+<div id="controls" hidden><button id="start">Start game</button> <button id="reset">Reset</button></div></header>
+<p id="error" role="alert"></p>
+<section class="banner"><small id="step"></small><h1 id="title">Gather your team</h1><div id="hint"></div></section>
+<main><article><div class="line"><h2 id="count">Players</h2><small id="threshold"></small></div>
+<div id="board"></div></article>
+<aside>
+<article id="identity"><small>Your seat</small><h2 id="role"></h2>
+<form id="join" hidden><input required maxlength="20" placeholder="Your name" aria-label="Your name"><button>Join game</button></form>
+<button id="leave" hidden>Leave lobby</button><div id="status"></div></article>
+<article id="private" hidden><small>Private · Traitors only</small><h2 id="partner"></h2>
+<div id="log" aria-live="polite"></div><form id="chat"><input required maxlength="300" placeholder="Private message" aria-label="Private message"><button>Send</button></form></article>
+<article id="history"><small>Exclusions</small><div id="events" aria-live="polite"></div></article>
+<article id="rules"><small>How to play</small>
+<p>Two secret traitors agree on one Loyalist to exclude each night.</p>
+<p>At council, everyone still in the game votes openly. A majority excludes one suspect and reveals their role.</p>
+<p>Find both traitors to win. If a traitor survives to the final two, the traitors win.</p></article>
+</aside></main>
+</body></html>

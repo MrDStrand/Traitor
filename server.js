@@ -1,0 +1,133 @@
+const http = require('node:http')
+const fs = require('node:fs')
+const {randomUUID, randomInt} = require('node:crypto')
+const {Server} = require('socket.io')
+
+function createGame(key) {
+  if (!key) throw Error('Set HOST_KEY before starting')
+  const files = new Map(['index.html','app.js','style.css'].map((file,i)=>[
+    i ? '/'+file : '/', [['text/html','text/javascript','text/css'][i],fs.readFileSync(__dirname+'/public/'+file)]
+  ]))
+  const server = http.createServer((req,res)=>{
+    if(req.url==='/health') return res.end('ok')
+    const file=files.get(req.url)
+    if(!file) return res.writeHead(404).end()
+    res.writeHead(200,{'Content-Type':file[0]+'; charset=utf-8','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'"})
+    res.end(file[1])
+  })
+  const io=new Server(server,{maxHttpBufferSize:4096})
+  let players=[], phase='Lobby', turn=0, history=[], messages=[], winner=''
+  const living=()=>players.filter(p=>!p.out)
+  const spies=()=>living().filter(p=>p.role==='Traitor')
+  const online=p=>Boolean(p.socket?.connected)
+  function send(s){
+    const me=players.find(p=>p.socket===s)
+    const secret=me && spies().includes(me) && !winner
+    const visible=phase==='Council' || (phase==='Night' && secret)
+    s.emit('state',{
+      phase,turn,winner,history,host:!!s.data.host,me:me?.id,
+      ...(secret ? {messages} : {}),
+      players:players.map(p=>({
+        id:p.id,name:p.name,online:online(p),out:p.out,
+        role:p===me || p.out || winner || (secret && p.role==='Traitor') ? p.role : undefined,
+        vote:visible ? p.vote : undefined
+      }))
+    })
+  }
+  function broadcast(privateOnly=false){
+    if(privateOnly) {
+      for(const p of spies()) if(online(p)) send(p.socket)
+    } else for(const s of io.sockets.sockets.values()) send(s)
+  }
+  function advance(next){
+    phase=next
+    turn++
+    for(const p of players) p.vote=null
+    broadcast()
+  }
+  function exclude(target){
+    const ballot=phase==='Council' ? living().filter(p=>p.vote).map(p=>[p.name,players.find(q=>q.id===p.vote).name]) : []
+    history.unshift({phase,name:target.name,role:target.role,ballot})
+    target.out=true
+    if(!spies().length) winner='Loyalists'
+    else if(living().length===2) winner='Traitors'
+    advance(winner?'Finished':phase==='Night'?'Council':'Night')
+  }
+  io.on('connection',s=>{
+    const fail=msg=>s.emit('notice',msg)
+    const returning=players.find(p=>p.token===s.handshake.auth?.token)
+    if(returning){
+      const old=returning.socket
+      returning.socket=s
+      old?.disconnect()
+      broadcast()
+    } else send(s)
+    let attempts=0, lastChat=0
+    s.on('host',value=>{
+      if(++attempts>5 || value!==key) return fail('Check the host key. Reload after five attempts.')
+      s.data.host=true
+      send(s)
+    })
+    s.on('join',value=>{
+      if(phase!=='Lobby'||players.some(p=>p.socket===s)) return fail('Joining is closed.')
+      const name=typeof value==='string' && value.trim().normalize('NFKC')
+      if(!name || name.length>20 || /[\p{C}]/u.test(name)) return fail('Use 1–20 printable characters.')
+      if(players.some(p=>p.name.toLowerCase()===name.toLowerCase())) return fail('That name is taken.')
+      if(players.length>=30) return fail('Lobby full.')
+      const token=randomUUID()
+      players.push({name,token,id:randomUUID(),socket:s,out:false})
+      s.emit('token',token)
+      broadcast()
+    })
+    s.on('start',()=>{
+      if(!s.data.host || phase!=='Lobby') return
+      players=players.filter(online)
+      if(players.length<4) return fail('Connect at least four players.')
+      const pool=[...players]
+      for(const p of players) p.role='Loyalist'
+      for(let i=0;i<2;i++) pool.splice(randomInt(pool.length),1)[0].role='Traitor'
+      advance('Night')
+    })
+    s.on('reset',version=>{
+      if(!s.data.host || version!==turn) return
+      players=players.filter(online)
+      for(const p of players) Object.assign(p,{out:false,role:undefined})
+      messages=[]
+      history=[]
+      winner=''
+      advance('Lobby')
+    })
+    s.on('leave',()=>{
+      if(phase!=='Lobby') return
+      players=players.filter(p=>p.socket!==s)
+      broadcast()
+    })
+    s.on('chat',(version,value)=>{
+      const me=spies().find(p=>p.socket===s)
+      if(!me || winner || version!==turn || typeof value!=='string' || !value.trim() || value.length>300) return
+      if(Date.now()-lastChat<300) return fail('Wait a moment between messages.')
+      lastChat=Date.now()
+      messages.push({name:me.name,text:value.trim()})
+      messages=messages.slice(-80)
+      broadcast(true)
+    })
+    s.on('vote',(version,id)=>{
+      if(version!==turn || !['Council','Night'].includes(phase)) return
+      const night=phase==='Night'
+      const voters=night?spies():living()
+      const me=voters.find(p=>p.socket===s)
+      const target=living().find(p=>p.id===id)
+      if(!me || !target || target===me || (night && target.role==='Traitor')) return
+      me.vote=me.vote===id?null:id
+      if(voters.filter(p=>p.vote===id).length>voters.length/2) exclude(target)
+      else broadcast(night)
+    })
+    s.on('disconnect',()=>{
+      const p=players.find(p=>p.socket===s)
+      if(p){p.socket=null;broadcast()}
+    })
+  })
+  return {server,io}
+}
+if(require.main===module) createGame(process.env.HOST_KEY).server.listen(process.env.PORT||3000)
+module.exports=createGame

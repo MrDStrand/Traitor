@@ -1,0 +1,71 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const client=require('socket.io-client').io
+const create=require('./server')
+const {once}=require('node:events')
+const {randomUUID}=require('node:crypto')
+
+test('Private night, split targets, public majority, final two and reset',{timeout:8000},async t=>{
+  const key=randomUUID()
+  const {server,io}=create(key)
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const seats=[]
+  t.after(()=>{for(const s of seats)s.close();io.close()})
+  async function act(observer,s,event,...args){
+    const next=once(observer,'state')
+    s.emit(event,...args)
+    return (await next)[0]
+  }
+  for(let i=0;i<6;i++){
+    const s=client('http://127.0.0.1:'+server.address().port)
+    seats.push(s)
+    await once(s,'state')
+    const state=await act(s,s,'join','P'+i)
+    s.pid=state.me
+  }
+  const host=seats[5]
+  await act(host,host,'host',key)
+  const all=Promise.all(seats.map(s=>once(s,'state').then(([v])=>v)))
+  seats[0].emit('start')
+  host.emit('start')
+  const states=await all
+  const traitors=seats.filter((_,i)=>states[i].messages)
+  const loyal=seats.filter(s=>!traitors.includes(s))
+  assert.equal(traitors.length,2)
+  const [a,b]=traitors
+  const [x,y,z,w]=loyal
+  for(const s of loyal){
+    const v=states[seats.indexOf(s)]
+    assert.deepEqual(v.players.filter(p=>p.role).map(p=>p.role),['Loyalist'])
+    assert.equal(v.host,s===host)
+  }
+  let leaks=0
+  const count=()=>leaks++
+  x.on('state',count)
+  assert.equal((await act(a,a,'chat',1,'secret')).messages[0].text,'secret')
+  x.emit('vote',1,y.pid)
+  a.emit('vote',1,b.pid)
+  await act(a,a,'vote',1,x.pid)
+  assert.equal((await act(a,b,'vote',1,y.pid)).phase,'Night')
+  assert.equal(leaks,0)
+  x.off('state',count)
+  const council=await act(a,b,'vote',1,x.pid)
+  assert.equal(council.phase,'Council')
+  assert.ok(council.players.every(p=>!p.vote))
+  x.emit('vote',2,y.pid)
+  a.emit('vote',1,y.pid)
+  await act(a,a,'vote',2,y.pid)
+  const partial=await act(a,b,'vote',2,y.pid)
+  assert.equal(partial.players.filter(p=>p.vote===y.pid).length,2)
+  assert.equal((await act(a,w,'vote',2,y.pid)).history[0].ballot.length,3)
+  await act(a,a,'vote',3,z.pid)
+  await act(a,b,'vote',3,z.pid)
+  await act(a,a,'vote',4,w.pid)
+  const end=await act(a,b,'vote',4,w.pid)
+  assert.equal(end.winner,'Traitors')
+  assert.ok(end.players.every(p=>p.role))
+  const reset=await act(a,host,'reset',end.turn)
+  assert.equal(reset.phase,'Lobby')
+  assert.ok(reset.players.every(p=>!p.role&&!p.out))
+})

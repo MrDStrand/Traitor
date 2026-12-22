@@ -1,0 +1,41 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:auto;max-width:1450px;padding:0 3vw 24px;color:#f5f2ea;background:radial-gradient(ellipse at 75% 0,#232339,transparent 58%),#0e1019;min-height:100vh;font:15px/1.45 system-ui,sans-serif}
+header,.line,form,button{display:flex;align-items:center;gap:10px}
+header{height:74px;border-bottom:1px solid #383849;position:relative}
+svg{width:39px}
+strong,h1{font-family:Georgia,serif;font-weight:normal}
+strong{font-size:26px}
+small{font:600 11px/1.5 monospace;letter-spacing:1.6px;text-transform:uppercase;color:#efbf81}
+#network{margin-left:auto;color:#80debf}
+summary{cursor:pointer;color:#c2c1ce}
+#auth{position:absolute;right:0;background:#292b3d;z-index:1;padding:12px;border-radius:10px;margin-top:8px}
+.banner{padding:22px 0}
+h1{font-size:clamp(32px,3vw,48px);line-height:1.18;margin:5px 0}
+#hint,p,#status,.event{color:#b9bbcc;font-size:14px}
+main{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+aside{display:grid;gap:12px;min-width:0}
+article{background:#191c29;border:1px solid #343748;padding:17px;border-radius:15px;min-width:0}
+.line{justify-content:space-between;margin-bottom:14px}
+h2{font-size:18px;margin:6px 0 12px;overflow-wrap:anywhere}
+.line h2{margin:0}
+#board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:8px}
+button,input{font:inherit;border:1px solid transparent;padding:8px 12px;border-radius:9px}
+button{color:#18141b;background:#efbf81;font-weight:600;cursor:pointer;display:inline-flex}
+input{background:#10121c;border-color:#393c50;color:white;min-width:0;width:100%}
+button:disabled{cursor:default}
+#start:disabled{opacity:.5}
+#reset,#leave{background:#35384a;color:white;font-size:13px}
+#board button{text-align:left;color:#f6f4f3;background:#242838;border-color:#35394b;overflow-wrap:anywhere;font-weight:400;min-height:65px}
+#board button:enabled:hover,#board .chosen{border-color:#efbf81;background:#393139}
+.avatar{display:grid;place-items:center;flex:0 0 34px;height:34px;background:#383e55;border-radius:50%;font-weight:bold;color:#c5ccfa}
+#board button div{color:#bebfd2;font-size:13px}
+#board .out{background:#151722;color:#999aa9}
+.Traitor,#private small{color:#ff979d!important}
+.Loyalist{color:#83dfc8!important}
+#private{border-color:#74404c;background:#271c29}
+#log,#events{max-height:24vh;overflow:auto;overflow-wrap:anywhere}
+#log p{margin:4px 0 9px}
+.event{padding:9px 0;border-bottom:1px solid #343748}
+#error:not(:empty){position:fixed;bottom:15px;left:5%;background:#812f42;color:white;padding:12px;z-index:2}
+@media(max-width:850px){main{grid-template-columns:1fr}aside{grid-row:1;display:contents}#identity,#private{grid-row:1}main:has(#private:not([hidden])) #private{grid-row:2}header{flex-wrap:wrap;height:auto;padding:14px 0}strong{font-size:21px}.banner{padding:14px 0}#board{grid-template-columns:repeat(2,minmax(0,1fr))}.avatar{display:none}article{padding:12px}#board button{padding:7px}#auth{max-width:100%}}
