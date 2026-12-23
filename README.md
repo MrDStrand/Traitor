@@ -17,3 +17,7 @@ Unlock Game Master on the main screen. The host can join as a player or stay out
 At council, select a suspect. Click again to withdraw or choose someone else to switch. More than half of all living players must agree. The deciding vote takes effect immediately. Open a council entry to see the final ballot. Excluded players can watch. Removing both traitors wins for Loyalists, otherwise the final two win for the traitor side.
 
 There is no timer or automatic tie resolution. A deadlock or an absent traitor can stall play. Refresh the same tab to reconnect. Closing it can lose the seat. The Game Master can reset the whole match and keep connected players. Matches live in memory and disappear on restart or deployment. Use a trusted group. Display names are not verified accounts.
+
+## Masks
+
+Select **Change avatar** beside your seat after joining. Choose any available portrait, including after exclusion. Dimmed portraits belong to other players. The server keeps your name, role and vote unchanged. Your mask stays with the same seat through refreshes and game resets.

@@ -15,6 +15,7 @@
 <aside>
 <article id="identity"><small id="seat">Your seat</small><span id="crest" aria-hidden="true">✦</span><h2 id="role"></h2>
 <form id="join" hidden><input required maxlength="20" placeholder="Your name" aria-label="Your name"><button>Join game</button></form>
+<button id="changeMask" hidden><span id="currentMask"></span>Change avatar</button>
 <button id="leave" hidden>Leave lobby</button><div id="status"></div></article>
 <article id="private" hidden><small>Private · Traitors only</small><h2 id="partner"></h2>
 <div id="log" aria-live="polite"></div><form id="chat"><input required maxlength="300" placeholder="Private message" aria-label="Private message"><button>Send</button></form></article>
@@ -24,6 +25,11 @@
 <p>At council, everyone still in the game votes openly. A majority excludes one suspect and reveals their role.</p>
 <p>Find both traitors to win. If a traitor survives to the final two, the traitors win.</p></article>
 </aside></main>
+<dialog id="wardrobe" aria-labelledby="maskTitle">
+<div class="line"><h2 id="maskTitle">Choose your mask</h2><form method="dialog"><button aria-label="Close">✕</button></form></div>
+<div id="maskInfo" role="status"></div>
+<div id="masks"></div>
+</dialog>
 <dialog id="reveal" aria-labelledby="verdict">
 <small id="sentence"></small><span id="portrait" class="avatar"></span>
 <h2 id="who"></h2><strong id="verdict"></strong>

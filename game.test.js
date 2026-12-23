@@ -32,7 +32,7 @@ test('Private night, split targets, public majority, final two and reset',{timeo
   const states=await all
   const portraits=states[0].players.map(p=>p.avatar)
   assert.equal(new Set(portraits).size,seats.length)
-  assert.ok(portraits.every(id=>Number.isInteger(id) && id>=0 && id<30))
+  assert.ok(portraits.every(id=>Number.isInteger(id) && id>=0 && id<require('./avatars.json').length))
   for(const v of states) assert.deepEqual(v.players.map(p=>p.avatar),portraits)
   const traitors=seats.filter((_,i)=>states[i].messages)
   const loyal=seats.filter(s=>!traitors.includes(s))
@@ -73,4 +73,42 @@ test('Private night, split targets, public majority, final two and reset',{timeo
   assert.equal(reset.phase,'Lobby')
   assert.deepEqual(reset.players.map(p=>p.avatar),portraits)
   assert.ok(reset.players.every(p=>!p.role&&!p.out))
+})
+
+test('Avatar ownership, locked name, simultaneous requests and reconnect',{timeout:8000},async t=>{
+  const {server,io}=create(randomUUID())
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const sockets=[]
+  t.after(()=>{for(const s of sockets)s.close();io.close()})
+  async function connect(token){
+    const s=client('http://127.0.0.1:'+server.address().port,{auth:{token}})
+    sockets.push(s)
+    s.on('state',state=>s.view=state)
+    await once(s,'state')
+    return s
+  }
+  const a=await connect(), b=await connect()
+  assert.match(await a.emitWithAck('avatar',0),/Join/)
+  const token=once(a,'token')
+  a.emit('join','Ada')
+  await once(a,'state')
+  const joined=once(b,'token')
+  b.emit('join','Bo')
+  await joined
+  if(b.view.players.length<2) await once(b,'state')
+  const original=b.view.players
+  for(const id of [-1,55,1.1,'1',null,{name:'New',avatar:2}]){
+    assert.match(await a.emitWithAck('avatar',id),/Unknown/)
+  }
+  assert.match(await a.emitWithAck('avatar',original[1].avatar),/took/)
+  const pick=[54,53,52].find(id=>original.every(p=>p.avatar!==id))
+  const result=await Promise.all([a,b].map(s=>s.emitWithAck('avatar',pick)))
+  assert.equal(result.filter(v=>v===null).length,1)
+  a.emit('join','New')
+  await once(a,'notice')
+  const again=await connect((await token)[0])
+  assert.deepEqual(again.view.players.map(p=>p.name),['Ada','Bo'])
+  assert.deepEqual(again.view.players.map(p=>p.avatar),original.map((p,i)=>result[i]===null?pick:p.avatar))
+  assert.equal(again.view.me,original[0].id)
 })

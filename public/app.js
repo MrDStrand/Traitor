@@ -11,6 +11,7 @@ socket.on('token',token=>sessionStorage.seat=token)
 socket.on('connect',()=>$('network').textContent='● Live')
 socket.on('disconnect',reason=>{
   $('network').textContent=reason==='io server disconnect'?'Seat moved to another tab':'Reconnecting…'
+  $('wardrobe').close()
   $('board').replaceChildren()
   $('private').hidden=true
 })
@@ -41,8 +42,47 @@ function add(parent,tag,text,cls=''){
   return node
 }
 function portrait(node,id){
-  node.className='avatar'+(id>=25?' guest':'')
-  node.style.backgroundPosition=(id%5)*25+'% '+(id>=25?0:Math.floor(id/5)*25)+'%'
+  const offset=id>=30?id-30:id
+  node.className='avatar'+(id>=30?' court':id>=25?' guest':'')
+  node.style.backgroundPosition=(offset%5)*25+'% '+(Math.floor(offset/5)%5)*25+'%'
+}
+const wardrobe=$('wardrobe')
+const choices=[]
+socket.on('avatars',names=>{
+  $('masks').replaceChildren()
+  choices.length=0
+  names.forEach((name,id)=>{
+    const button=add($('masks'),'button','')
+    portrait(add(button,'span',''),id)
+    add(button,'span',name)
+    button.onclick=()=>{
+      if(!socket.connected) return wardrobe.close()
+      socket.timeout(5000).emit('avatar',id,(err,message)=>{
+        if(err||message){
+          $('maskInfo').textContent=message||'Connection interrupted. Try again.'
+        }else wardrobe.close()
+      })
+    }
+    choices.push(button)
+  })
+})
+const maskHint='Select a portrait to wear it. Dimmed masks are taken.'
+$('changeMask').onclick=()=>{
+  $('maskInfo').textContent=maskHint
+  wardrobe.showModal()
+  $('masks').querySelector('[aria-pressed=true]')?.focus()
+}
+function updateMasks(me,players){
+  $('changeMask').hidden=!me
+  if(!me) return wardrobe.close()
+  portrait($('currentMask'),me.avatar)
+  const owners=new Map(players.map(p=>[p.avatar,p]))
+  choices.forEach((button,id)=>{
+    const owner=owners.get(id)
+    button.disabled=!!owner && owner!==me
+    button.setAttribute('aria-pressed',String(owner===me))
+    button.title=owner?'Worn by '+owner.name:button.textContent
+  })
 }
 let seen, closeTimer
 function reveal(state){
@@ -68,6 +108,7 @@ socket.on('state',state=>{
   if(turn!==state.turn) $('error').textContent=''
   turn=state.turn
   const me=players.find(p=>p.id===state.me)
+  updateMasks(me,players)
   const active=players.filter(p=>!p.out)
   const lobby=phase==='Lobby', night=phase==='Night', council=phase==='Council'
   const alive=me&&!me.out

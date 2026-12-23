@@ -1,3 +1,4 @@
+const avatars = require('./avatars.json')
 const http = require('node:http')
 const fs = require('node:fs')
 const {randomUUID, randomInt} = require('node:crypto')
@@ -8,7 +9,7 @@ function createGame(key) {
   const files = new Map(['index.html','app.js','style.css'].map((file,i)=>[
     i ? '/'+file : '/', [['text/html','text/javascript','text/css'][i],fs.readFileSync(__dirname+'/public/'+file)]
   ]))
-  for(const name of ['animals','guests','night','council']){
+  for(const name of ['animals','guests','court','night','council']){
     files.set('/'+name+'.webp',['image/webp',fs.readFileSync(__dirname+'/public/'+name+'.webp')])
   }
   const server = http.createServer((req,res)=>{
@@ -58,6 +59,18 @@ function createGame(key) {
   }
   io.on('connection',s=>{
     const fail=msg=>s.emit('notice',msg)
+    s.emit('avatars',avatars)
+    s.on('avatar',(id,reply)=>{
+      if(typeof reply!=='function') return
+      const me=players.find(p=>p.socket===s)
+      if(!me) return reply('Join the game first.')
+      if(!Number.isInteger(id) || id<0 || id>=avatars.length) return reply('Unknown avatar.')
+      if(id===me.avatar) return reply(null)
+      if(players.some(p=>p.avatar===id)) return reply('Someone just took that mask. Choose another.')
+      me.avatar=id
+      broadcast()
+      reply(null)
+    })
     const returning=players.find(p=>p.token===s.handshake.auth?.token)
     if(returning){
       const old=returning.socket
@@ -78,7 +91,7 @@ function createGame(key) {
       if(players.some(p=>p.name.toLowerCase()===name.toLowerCase())) return fail('That name is taken.')
       if(players.length>=30) return fail('Lobby full.')
       const token=randomUUID()
-      const available=Array.from({length:30},(_,i)=>i).filter(i=>!players.some(p=>p.avatar===i))
+      const available=avatars.map((_,i)=>i).filter(i=>!players.some(p=>p.avatar===i))
       players.push({name,avatar:available[randomInt(available.length)],token,id:randomUUID(),socket:s,out:false})
       s.emit('token',token)
       broadcast()
