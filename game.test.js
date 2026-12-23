@@ -44,6 +44,14 @@ test('Private night, split targets, public majority, final two and reset',{timeo
     assert.deepEqual(v.players.filter(p=>p.role).map(p=>p.role),['Loyalist'])
     assert.equal(v.host,s===host)
   }
+  for(const value of [' ', 'x'.repeat(26), '🦊'.repeat(26), {id:x.pid,text:'fake'}, 'one\ntwo']){
+    assert.match(await a.emitWithAck('shout',value),/1–25/)
+  }
+  const heard=once(x,'shout')
+  const shout='🦊'.repeat(25)
+  assert.equal(await a.emitWithAck('shout',shout),null)
+  assert.deepEqual(await heard,[a.pid,shout,5000])
+  assert.match(await a.emitWithAck('shout','again'),/Wait/)
   let leaks=0
   const count=()=>leaks++
   x.on('state',count)
@@ -57,6 +65,7 @@ test('Private night, split targets, public majority, final two and reset',{timeo
   const council=await act(a,b,'vote',1,x.pid)
   assert.equal(council.phase,'Council')
   assert.ok(council.players.every(p=>!p.vote))
+  assert.match(await x.emitWithAck('shout','spoiler'),/active players/)
   x.emit('vote',2,y.pid)
   a.emit('vote',1,y.pid)
   await act(a,a,'vote',2,y.pid)
@@ -72,6 +81,7 @@ test('Private night, split targets, public majority, final two and reset',{timeo
   const reset=await act(a,host,'reset',end.turn)
   assert.equal(reset.phase,'Lobby')
   assert.deepEqual(reset.players.map(p=>p.avatar),portraits)
+  assert.equal(await a.emitWithAck('shout','new match'),null)
   assert.ok(reset.players.every(p=>!p.role&&!p.out))
 })
 
@@ -89,6 +99,7 @@ test('Avatar ownership, locked name, simultaneous requests and reconnect',{timeo
     return s
   }
   const a=await connect(), b=await connect()
+  assert.match(await a.emitWithAck('shout','spectator'),/active players/)
   assert.match(await a.emitWithAck('avatar',0),/Join/)
   const token=once(a,'token')
   a.emit('join','Ada')

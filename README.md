@@ -21,3 +21,7 @@ There is no timer or automatic tie resolution. A deadlock or an absent traitor c
 ## Masks
 
 Select **Change avatar** beside your seat after joining. Choose any available portrait, including after exclusion. Dimmed portraits belong to other players. The server keeps your name, role and vote unchanged. Your mask stays with the same seat through refreshes and game resets.
+
+## Public shout-outs
+
+Use the public field below your avatar to send a message of up to 25 characters. Everyone watching can see it for five seconds. Each player can have one bubble at a time. Excluded players can shout again once the game ends. Use private chat for secret plans.

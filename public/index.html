@@ -16,7 +16,11 @@
 <article id="identity"><small id="seat">Your seat</small><span id="crest" aria-hidden="true">✦</span><h2 id="role"></h2>
 <form id="join" hidden><input required maxlength="20" placeholder="Your name" aria-label="Your name"><button>Join game</button></form>
 <button id="changeMask" hidden><span id="currentMask"></span>Change avatar</button>
-<button id="leave" hidden>Leave lobby</button><div id="status"></div></article>
+<button id="leave" hidden>Leave lobby</button><div id="status"></div>
+<form id="shout" hidden>
+<label for="say">Public shout-out</label><output id="length" for="say">0 / 25</output>
+<input id="say" placeholder="Say something…" required autocomplete="off" aria-describedby="length"><button id="speak" disabled>Shout</button>
+</form></article>
 <article id="private" hidden><small>Private · Traitors only</small><h2 id="partner"></h2>
 <div id="log" aria-live="polite"></div><form id="chat"><input required maxlength="300" placeholder="Private message" aria-label="Private message"><button>Send</button></form></article>
 <article id="history"><small>Exclusions</small><div id="events" aria-live="polite"></div></article>

@@ -105,3 +105,27 @@ article{padding:10px}#auth{max-width:96%}#board button{flex-wrap:wrap}#board b{f
   #masks{grid-template-columns:repeat(11,minmax(0,1fr))}
   #masks button{--size:min(6.6vw,8vh,72px);font-size:12px}
 }
+
+/* Each speaker owns the space inside their own card. */
+#shout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;clear:both;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+#shout label{color:var(--gold);font-size:15px}
+#length{text-align:right;font:13px system-ui;color:#eddbbd}
+#length.over{color:#ff9285}
+#speak{justify-content:center}
+#speak:disabled{opacity:.65}
+#board button{min-width:0}
+#board .playerInfo{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.playerInfo>*{max-width:100%;overflow-wrap:anywhere}
+.bubble{order:1;position:relative;background:#fff0cc;color:#291a0d;box-shadow:0 1px 5px #0005;border-radius:10px;margin:3px 0 1px 2px;padding:4px 8px;max-width:calc(100% - 2px);font:600 13px/1.3 system-ui;pointer-events:none}
+.bubble:before{content:'';position:absolute;left:-6px;top:6px;border:6px solid transparent;border-left:0;border-right:8px solid #fff0cc}
+@media(max-width:850px){
+  #board button:has(.bubble){align-content:center}
+  #board .playerInfo:has(.bubble){flex-basis:100%}
+  .bubble{order:-1;margin:4px 0}
+  .bubble:before{left:10px;top:-7px;border:6px solid transparent;border-top:0;border-bottom:8px solid #fff0cc}
+}
+.playerInfo:has(.bubble) .placeholder{display:none}
+@media(min-width:851px) and (max-height:800px){
+  #board .playerInfo{line-height:1.2}
+  .bubble{padding-block:3px}
+}

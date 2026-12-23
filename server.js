@@ -1,3 +1,5 @@
+const characters=new Intl.Segmenter(undefined,{granularity:'grapheme'})
+const shoutDuration=5000
 const avatars = require('./avatars.json')
 const http = require('node:http')
 const fs = require('node:fs')
@@ -78,6 +80,32 @@ function createGame(key) {
       old?.disconnect()
       broadcast()
     } else send(s)
+    // Replay only the unexpired part to a newly connected browser.
+    for(const p of players){
+      const remaining=p.shoutUntil-Date.now()
+      if(remaining>0) s.emit('shout',p.id,p.shout,remaining)
+    }
+    s.on('shout',(value,reply)=>{
+      if(typeof reply!=='function') return
+      const me=players.find(p=>p.socket===s)
+      if(!me || (me.out && !winner)) return reply('Only active players can shout during a game.')
+      const text=typeof value==='string' && value.trim().normalize('NFC')
+      if(!text || text.length>512 || /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(text)
+        || !/[^\p{C}\p{M}\s]/u.test(text) || Array.from(characters.segment(text)).length>25)
+        return reply('Use 1–25 visible characters.')
+      if(me.shoutUntil>Date.now()) return reply('Wait for your bubble to disappear.')
+      me.shout=text
+      const until=Date.now()+shoutDuration
+      me.shoutUntil=until
+      setTimeout(()=>{
+        if(me.shoutUntil===until){
+          delete me.shout
+          delete me.shoutUntil
+        }
+      },shoutDuration).unref()
+      io.emit('shout',me.id,text,shoutDuration)
+      reply(null)
+    })
     let attempts=0, lastChat=0
     s.on('host',value=>{
       if(++attempts>5 || value!==key) return fail('Check the host key. Reload after five attempts.')
@@ -108,7 +136,7 @@ function createGame(key) {
     s.on('reset',version=>{
       if(!s.data.host || version!==turn) return
       players=players.filter(online)
-      for(const p of players) Object.assign(p,{out:false,role:undefined})
+      for(const p of players) Object.assign(p,{out:false,role:undefined,shout:undefined,shoutUntil:0})
       messages=[]
       history=[]
       winner=''

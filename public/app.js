@@ -12,6 +12,8 @@ socket.on('connect',()=>$('network').textContent='● Live')
 socket.on('disconnect',reason=>{
   $('network').textContent=reason==='io server disconnect'?'Seat moved to another tab':'Reconnecting…'
   $('wardrobe').close()
+  clearShouts()
+  $('shout').hidden=true
   $('board').replaceChildren()
   $('private').hidden=true
 })
@@ -84,6 +86,50 @@ function updateMasks(me,players){
     button.title=owner?'Worn by '+owner.name:button.textContent
   })
 }
+// Bubbles live independently of votes and private messages that rebuild the board.
+const bubbles=new Map()
+const cards=new Map()
+const characters=new Intl.Segmenter(undefined,{granularity:'grapheme'})
+let myId
+function updateComposer(){
+  const count=Array.from(characters.segment($('say').value.trim())).length
+  $('length').textContent=count+' / 25'
+  $('length').classList.toggle('over',count>25)
+  $('speak').disabled=!count || count>25 || bubbles.has(myId)
+  $('speak').textContent=bubbles.has(myId)?'Showing…':'Shout'
+}
+$('say').oninput=updateComposer
+$('shout').onsubmit=e=>{
+  e.preventDefault()
+  const draft=$('say').value
+  if(!socket.connected || $('speak').disabled) return
+  socket.timeout(5000).emit('shout',draft,(err,msg)=>{
+    if(err||msg) return notice(msg||'Connection interrupted.')
+    if($('say').value===draft) $('say').value=''
+    updateComposer()
+  })
+}
+function clearShouts(){
+  for(const item of bubbles.values()) clearTimeout(item.timer)
+  bubbles.clear()
+  cards.clear()
+  $('say').value=''
+}
+socket.on('shout',(id,text,ms)=>{
+  const card=cards.get(id)
+  if(!card) return
+  const old=bubbles.get(id)
+  if(old){clearTimeout(old.timer);old.node.remove()}
+  const node=add(card,'span',text,'bubble')
+  node.dir='auto'
+  const timer=setTimeout(()=>{
+    node.remove()
+    bubbles.delete(id)
+    updateComposer()
+  },ms)
+  bubbles.set(id,{node,timer})
+  updateComposer()
+})
 let seen, closeTimer
 function reveal(state){
   const dialog=$('reveal')
@@ -106,12 +152,17 @@ function reveal(state){
 socket.on('state',state=>{
   const {players,host,phase,winner,history,messages}=state
   if(turn!==state.turn) $('error').textContent=''
+  if(phase==='Lobby' && turn!==state.turn) clearShouts()
   turn=state.turn
   const me=players.find(p=>p.id===state.me)
   updateMasks(me,players)
   const active=players.filter(p=>!p.out)
   const lobby=phase==='Lobby', night=phase==='Night', council=phase==='Council'
   const alive=me&&!me.out
+  myId=me?.id
+  $('shout').hidden=!me || (me.out&&!winner)
+  if($('shout').hidden) $('say').value=''
+  updateComposer()
   const online=players.filter(p=>p.online).length
   document.body.classList.toggle('night',night||lobby)
   document.body.classList.toggle('secret',!!messages)
@@ -140,6 +191,7 @@ socket.on('state',state=>{
   $('count').textContent=lobby?online+' connected':active.length+' remaining'
   $('threshold').textContent=council?needed+' votes to exclude':winner?'Final roles':lobby?'2 secret traitors':(2-history.filter(h=>h.role==='Traitor').length)+' traitor(s) left'
   const board=$('board')
+  cards.clear()
   board.replaceChildren()
   if(!players.length) add(board,'p','Waiting for the first player…')
   for(const p of players){
@@ -148,10 +200,14 @@ socket.on('state',state=>{
     b.disabled=!alive||p.out||p===me||!(council||(night&&messages&&!p.role))
     b.onclick=()=>emit('vote',state.turn,p.id)
     portrait(add(b,'span',''),p.avatar)
-    const body=add(b,'span','')
+    const body=add(b,'span','','playerInfo')
+    cards.set(p.id,body)
+    const bubble=bubbles.get(p.id)
+    if(bubble) body.append(bubble.node)
     if(p.id===me?.vote) add(b,'span','✓','seal')
     add(body,'b',p.name+(p===me?' · You':''))
-    add(body,'div',[!p.online&&'Offline',p.out&&'Out',p.role,lobby&&p.online&&'Ready',votes.length&&'← '+votes.map(v=>v.name).join(', ')].filter(Boolean).join(' · ')||'—',p.role||'')
+    const detail=add(body,'div',[!p.online&&'Offline',p.out&&'Out',p.role,lobby&&p.online&&'Ready',votes.length&&'← '+votes.map(v=>v.name).join(', ')].filter(Boolean).join(' · ')||'—',p.role||'')
+    if(detail.textContent==='Ready'||detail.textContent==='—') detail.className='placeholder'
   }
   $('private').hidden=!messages||!partner
   $('log').replaceChildren()
