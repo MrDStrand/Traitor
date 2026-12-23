@@ -129,3 +129,9 @@ article{padding:10px}#auth{max-width:96%}#board button{flex-wrap:wrap}#board b{f
   #board .playerInfo{line-height:1.2}
   .bubble{padding-block:3px}
 }
+
+#controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#controls label{color:var(--gold);font-size:14px}
+#language{font:inherit;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:8px;color:var(--ink)}
+@media(max-width:950px){header{height:auto;flex-wrap:wrap;padding-block:9px}#controls{max-width:100%}}
+@media(max-width:550px){#controls label{width:100%}#controls button{font-size:14px;padding:6px 9px}#masks button{overflow-wrap:anywhere;min-width:0}}

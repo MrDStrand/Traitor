@@ -8,8 +8,8 @@ const {Server} = require('socket.io')
 
 function createGame(key) {
   if (!key) throw Error('Set HOST_KEY before starting')
-  const files = new Map(['index.html','app.js','style.css'].map((file,i)=>[
-    i ? '/'+file : '/', [['text/html','text/javascript','text/css'][i],fs.readFileSync(__dirname+'/public/'+file)]
+  const files = new Map(['index.html','app.js','style.css','language.js'].map((file,i)=>[
+    i ? '/'+file : '/', [['text/html','text/javascript','text/css','text/javascript'][i],fs.readFileSync(__dirname+'/public/'+file)]
   ]))
   for(const name of ['animals','guests','court','night','council']){
     files.set('/'+name+'.webp',['image/webp',fs.readFileSync(__dirname+'/public/'+name+'.webp')])
@@ -22,6 +22,7 @@ function createGame(key) {
     res.end(file[1])
   })
   const io=new Server(server,{maxHttpBufferSize:4096})
+  let language='en'
   let players=[], phase='Lobby', turn=0, history=[], messages=[], winner=''
   const living=()=>players.filter(p=>!p.out)
   const spies=()=>living().filter(p=>p.role==='Traitor')
@@ -31,7 +32,7 @@ function createGame(key) {
     const secret=me && spies().includes(me) && !winner
     const visible=phase==='Council' || (phase==='Night' && secret)
     s.emit('state',{
-      phase,turn,winner,history,host:!!s.data.host,me:me?.id,
+      language,phase,turn,winner,history,host:!!s.data.host,me:me?.id,
       ...(secret ? {messages} : {}),
       players:players.map(p=>({
         id:p.id,avatar:p.avatar,name:p.name,online:online(p),out:p.out,
@@ -107,6 +108,11 @@ function createGame(key) {
       reply(null)
     })
     let attempts=0, lastChat=0
+    s.on('language',value=>{
+      if(!s.data.host || !['en','sv'].includes(value) || language===value) return
+      language=value
+      broadcast()
+    })
     s.on('host',value=>{
       if(++attempts>5 || value!==key) return fail('Check the host key. Reload after five attempts.')
       s.data.host=true

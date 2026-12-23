@@ -25,3 +25,7 @@ Select **Change avatar** beside your seat after joining. Choose from 27 masquera
 ## Public shout-outs
 
 Use the public field below your avatar to send a message of up to 25 characters. Everyone watching can see it for five seconds. Each player can have one bubble at a time. Excluded players can shout again once the game ends. Use private chat for secret plans.
+
+## Language
+
+Unlock Game Master and select **English** or **Svenska** in the header. The setting applies immediately to all players and spectators, including new connections. It survives game resets and defaults to English after the server restarts. Player names, chat and shout-outs stay in their original language.

@@ -123,3 +123,39 @@ test('Avatar ownership, locked name, simultaneous requests and reconnect',{timeo
   assert.deepEqual(again.view.players.map(p=>p.avatar),original.map((p,i)=>result[i]===null?pick:p.avatar))
   assert.equal(again.view.me,original[0].id)
 })
+
+test('Only the host can switch languages for everyone, including later arrivals and resets',{timeout:5000}, async t=>{
+  const key=randomUUID()
+  const {server,io}=create(key)
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const clients=[]
+  t.after(()=>{for(const s of clients)s.close();io.close()})
+  async function connect(){
+    const s=client('http://127.0.0.1:'+server.address().port)
+    clients.push(s)
+    const [state]=await once(s,'state')
+    return {s,state}
+  }
+  async function act(observer,s,event,...args){
+    const next=once(observer,'state')
+    s.emit(event,...args)
+    return (await next)[0]
+  }
+  const {s:host,state}=await connect()
+  assert.equal(state.language,'en')
+  const {s:player}=await connect()
+  player.emit('language','sv')
+  const joined=await act(player,player,'join','Fox')
+  assert.equal(joined.language,'en')
+  assert.ok(joined.me)
+  await act(host,host,'host',key)
+  host.emit('language','de')
+  const changed=await act(player,host,'language','sv')
+  assert.deepEqual(changed,{...joined,language:'sv'})
+  const late=await connect()
+  assert.equal(late.state.language,'sv')
+  const reset=await act(player,host,'reset',changed.turn)
+  assert.equal(reset.language,'sv')
+  assert.equal((await act(player,host,'language','en')).language,'en')
+})
