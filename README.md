@@ -18,9 +18,9 @@ At council, select a suspect. Click again to withdraw or choose someone else to 
 
 There is no timer or automatic tie resolution. A deadlock or an absent traitor can stall play. Refresh the same tab to reconnect. Closing it can lose the seat. The Game Master can reset the whole match and keep connected players. Matches live in memory and disappear on restart or deployment. Use a trusted group. Display names are not verified accounts.
 
-## Masks
+## Avatars
 
-Select **Change avatar** beside your seat after joining. Choose any available portrait, including after exclusion. Dimmed portraits belong to other players. The server keeps your name, role and vote unchanged. Your mask stays with the same seat through refreshes and game resets.
+Select **Change avatar** beside your seat after joining. Choose from 27 masquerade portraits and 28 goofy cartoons, including after exclusion. Dimmed portraits belong to other players. The server keeps your name, role and vote unchanged. Your avatar stays with the same seat through refreshes and game resets.
 
 ## Public shout-outs
 

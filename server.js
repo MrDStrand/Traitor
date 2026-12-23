@@ -68,7 +68,7 @@ function createGame(key) {
       if(!me) return reply('Join the game first.')
       if(!Number.isInteger(id) || id<0 || id>=avatars.length) return reply('Unknown avatar.')
       if(id===me.avatar) return reply(null)
-      if(players.some(p=>p.avatar===id)) return reply('Someone just took that mask. Choose another.')
+      if(players.some(p=>p.avatar===id)) return reply('Someone just took that avatar. Choose another.')
       me.avatar=id
       broadcast()
       reply(null)

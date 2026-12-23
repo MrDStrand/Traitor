@@ -68,7 +68,7 @@ socket.on('avatars',names=>{
     choices.push(button)
   })
 })
-const maskHint='Select a portrait to wear it. Dimmed masks are taken.'
+const maskHint='Select a portrait to wear it. Dimmed avatars are taken.'
 $('changeMask').onclick=()=>{
   $('maskInfo').textContent=maskHint
   wardrobe.showModal()
